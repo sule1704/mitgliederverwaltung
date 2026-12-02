@@ -1,0 +1,35 @@
+<?php
+
+namespace Tests;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+
+abstract class TestCase extends BaseTestCase
+{
+    /**
+     * Die zweite Datenbank (Veranstaltungen) wird wie die Standard-Datenbank pro Test zurückgerollt.
+     *
+     * @var array<int, string|null>
+     */
+    protected array $connectionsToTransact = [null, 'veranstaltungen'];
+
+    //
+
+    protected function administrator(): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::firstOrCreate(['name' => Role::ADMINISTRATOR]));
+
+        return $user;
+    }
+
+    protected function kassierer(): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::firstOrCreate(['name' => Role::KASSIERER]));
+
+        return $user;
+    }
+}
