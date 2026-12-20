@@ -12,6 +12,7 @@ use App\Services\SitzplatzStatusService;
 use App\Services\StuhlplanImport;
 use App\Support\Platzetiketten;
 use App\Support\Saalplan;
+use App\Support\Tischetiketten;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -167,41 +168,119 @@ class PrunksitzungController extends Controller
     }
 
     /**
-     * Druckseite mit Platzetiketten (DIN-A4-Etikettenbogen, 4 Spalten) für alle Plätze der Veranstaltung.
+     * Druckseite mit Platzetiketten (DIN-A4-Etikettenbogen, Standard Zweckform L4736REV: 4 × 12) für alle Plätze
+     * der Veranstaltung.
      */
     public function etiketten(Request $request, Prunksitzung $prunksitzung): View
     {
+        return $this->etikettenSeite($request, $prunksitzung, 'platz');
+    }
+
+    /**
+     * Druckseite mit Tischetiketten (DIN-A4-Etikettenbogen, Standard Zweckform L4737REV: 3 × 9), je Tisch zwei.
+     */
+    public function tischetiketten(Request $request, Prunksitzung $prunksitzung): View
+    {
+        return $this->etikettenSeite($request, $prunksitzung, 'tisch');
+    }
+
+    /**
+     * Druckseite mit dem Saalplan (DIN A4 hochkant), wahlweise mit eingeschalteten Zusatzplätzen (A-Plätzen).
+     */
+    public function saalplan(Request $request, Prunksitzung $prunksitzung): View
+    {
+        $einstellungen = $request->validate(['a_plaetze' => ['nullable', 'boolean']]);
+        $mitZusatzplaetzen = (bool) ($einstellungen['a_plaetze'] ?? false);
+
+        $sitzplaetze = $prunksitzung->sitzplaetze()->get();
+        $saalplan = Saalplan::aufbauen($sitzplaetze, $prunksitzung->saalaufteilung);
+        $maxTischeJeReihe = max(1, array_sum(Saalplan::blockBreiten($saalplan)));
+
+        $istAktiv = fn (?Sitzplatz $platz) => $platz !== null && ! $platz->istAus();
+        $tische = collect($saalplan)->flatten(2);
+        $zeigeVorne = $mitZusatzplaetzen && $tische->contains(fn ($t) => $istAktiv($t['links_vorne']) || $istAktiv($t['rechts_vorne']));
+        $zeigeHinten = $mitZusatzplaetzen && $tische->contains(fn ($t) => $istAktiv($t['links_hinten']) || $istAktiv($t['rechts_hinten']));
+
+        $sitzReihen = max(1, (int) $tische->map(fn ($t) => max($t['links']->count(), $t['rechts']->count()))->max()) + (int) $zeigeVorne + (int) $zeigeHinten;
+        $reihenAnzahl = max(1, count($saalplan));
+
+        $maxBloecke = max(1, (int) collect($saalplan)->map(fn ($reihe) => count($reihe))->max());
+        $tischAbstand = 3.0;
+        $blockAbstand = 8.0;
+
+        // Verfügbare Höhe für die Tischreihen auf A4 hochkant (297 mm): abzüglich Rand, Überschrift, Bühne und Reihenabstände.
+        $sitzHoehe = round(min(6.0, max(2.5, (297 - 10 - 45 - ($reihenAnzahl - 1) * 7) / ($reihenAnzahl * $sitzReihen))), 2);
+        // Verfügbare Breite 200 mm: Tischbreite begrenzen, damit alle Tische einer Reihe nebeneinander passen.
+        $tischBreite = round(min(30.0, max(12.0, (200 - ($maxTischeJeReihe - $maxBloecke) * $tischAbstand - ($maxBloecke - 1) * $blockAbstand) / $maxTischeJeReihe)), 2);
+
+        return view('prunksitzungen.saalplan', [
+            'prunksitzung' => $prunksitzung,
+            'saalplan' => $saalplan,
+            'blockBreiten' => Saalplan::blockBreiten($saalplan),
+            'mitZusatzplaetzen' => $mitZusatzplaetzen,
+            'zeigeVorne' => $zeigeVorne,
+            'zeigeHinten' => $zeigeHinten,
+            'sitzHoehe' => $sitzHoehe,
+            'tischBreite' => $tischBreite,
+            'tischAbstand' => $tischAbstand,
+            'blockAbstand' => $blockAbstand,
+            'hatStuhlplan' => $sitzplaetze->isNotEmpty(),
+        ]);
+    }
+
+    /**
+     * Gemeinsame Druckseite für Platz- und Tischetiketten.
+     *
+     * @param  'platz'|'tisch'  $art
+     */
+    private function etikettenSeite(Request $request, Prunksitzung $prunksitzung, string $art): View
+    {
+        $tisch = $art === 'tisch';
+        $bogen = $tisch ? Tischetiketten::bogen() : Platzetiketten::bogen();
+        $sitzplaetze = $prunksitzung->sitzplaetze()->get();
+        $etiketten = $tisch ? Tischetiketten::fuer($sitzplaetze) : Platzetiketten::fuer($sitzplaetze);
+
         $einstellungen = $request->validate([
             'breite' => ['nullable', 'numeric', 'min:20', 'max:105'],
             'hoehe' => ['nullable', 'numeric', 'min:10', 'max:148'],
+            'abstand_horizontal' => ['nullable', 'numeric', 'min:0', 'max:30'],
+            'abstand_vertikal' => ['nullable', 'numeric', 'min:0', 'max:30'],
             'rand_links' => ['nullable', 'numeric', 'min:0', 'max:60'],
             'rand_oben' => ['nullable', 'numeric', 'min:0', 'max:60'],
-            'ueberspringen' => ['nullable', 'integer', 'min:0', 'max:'.(Platzetiketten::SPALTEN * Platzetiketten::REIHEN - 1)],
+            'ueberspringen' => ['nullable', 'integer', 'min:0', 'max:'.($bogen['spalten'] * $bogen['reihen'] - 1)],
         ]);
 
-        $breite = (float) ($einstellungen['breite'] ?? Platzetiketten::ETIKETT_BREITE);
-        $hoehe = (float) ($einstellungen['hoehe'] ?? Platzetiketten::ETIKETT_HOEHE);
-        $randOben = (float) ($einstellungen['rand_oben'] ?? 0);
-        $randLinks = (float) ($einstellungen['rand_links'] ?? round((Platzetiketten::SEITE_BREITE - Platzetiketten::SPALTEN * $breite) / 2, 1));
+        $breite = (float) ($einstellungen['breite'] ?? $bogen['breite']);
+        $hoehe = (float) ($einstellungen['hoehe'] ?? $bogen['hoehe']);
+        $abstandHorizontal = (float) ($einstellungen['abstand_horizontal'] ?? $bogen['spaltenabstand']);
+        $abstandVertikal = (float) ($einstellungen['abstand_vertikal'] ?? $bogen['zeilenabstand']);
+        $randLinks = (float) ($einstellungen['rand_links'] ?? $bogen['rand_links']);
+        $randOben = (float) ($einstellungen['rand_oben'] ?? $bogen['rand_oben']);
         $ueberspringen = (int) ($einstellungen['ueberspringen'] ?? 0);
 
-        $reihen = Platzetiketten::passendeReihen($hoehe, $randOben);
-        $etiketten = Platzetiketten::fuer($prunksitzung->sitzplaetze()->get());
+        $reihen = Platzetiketten::passendeReihen($hoehe, $abstandVertikal, $randOben, $bogen['reihen']);
 
         return view('prunksitzungen.etiketten', [
             'prunksitzung' => $prunksitzung,
-            'boegen' => $reihen > 0 ? Platzetiketten::boegen($etiketten, Platzetiketten::SPALTEN * $reihen, $ueberspringen) : [],
+            'art' => $art,
+            'titel' => $tisch ? 'Tischetiketten' : 'Platzetiketten',
+            'formularRoute' => $tisch ? 'prunksitzungen.tischetiketten' : 'prunksitzungen.etiketten',
+            'bogenName' => $bogen['bezeichnung'],
+            'boegen' => $reihen > 0 ? Platzetiketten::boegen($etiketten, $bogen['spalten'] * $reihen, $ueberspringen) : [],
             'anzahl' => count($etiketten),
-            'anzahlZusatz' => count(array_filter($etiketten, fn (array $e) => $e['zusatz'])),
-            'spalten' => Platzetiketten::SPALTEN,
+            'anzahlZusatz' => $tisch ? 0 : count(array_filter($etiketten, fn (array $e) => $e['zusatz'])),
+            'spalten' => $bogen['spalten'],
             'reihen' => $reihen,
+            'wunschReihen' => $bogen['reihen'],
             'breite' => $breite,
             'hoehe' => $hoehe,
+            'abstandHorizontal' => $abstandHorizontal,
+            'abstandVertikal' => $abstandVertikal,
             'randLinks' => $randLinks,
             'randOben' => $randOben,
             'ueberspringen' => $ueberspringen,
-            'passtBreite' => $randLinks + Platzetiketten::SPALTEN * $breite <= Platzetiketten::SEITE_BREITE + 0.001,
-            'wunschReihen' => Platzetiketten::REIHEN,
+            'passtBreite' => Platzetiketten::passtInDieBreite($breite, $abstandHorizontal, $randLinks, $bogen['spalten']),
+            'maxHoehe' => round((Platzetiketten::SEITE_HOEHE - $randOben - ($bogen['reihen'] - 1) * $abstandVertikal) / $bogen['reihen'], 2),
         ]);
     }
 }

@@ -32,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('veranstaltungen')->group(function () {
         Route::resource('prunksitzungen', PrunksitzungController::class)->parameters(['prunksitzungen' => 'prunksitzung']);
         Route::get('prunksitzungen/{prunksitzung}/platzetiketten', [PrunksitzungController::class, 'etiketten'])->name('prunksitzungen.etiketten');
+        Route::get('prunksitzungen/{prunksitzung}/tischetiketten', [PrunksitzungController::class, 'tischetiketten'])->name('prunksitzungen.tischetiketten');
+        Route::get('prunksitzungen/{prunksitzung}/saalplan', [PrunksitzungController::class, 'saalplan'])->name('prunksitzungen.saalplan');
         Route::get('prunksitzungen/{prunksitzung}/logo', [PrunksitzungController::class, 'logo'])->name('prunksitzungen.logo');
         Route::post('prunksitzungen/{prunksitzung}/stuhlplan', [PrunksitzungController::class, 'importStuhlplan'])->name('prunksitzungen.stuhlplan.import');
         Route::post('prunksitzungen/{prunksitzung}/stuhlplan/status', [PrunksitzungController::class, 'updateStatus'])->name('prunksitzungen.stuhlplan.status');

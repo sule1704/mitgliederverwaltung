@@ -19,14 +19,28 @@ class Platzetiketten
 
     public const SEITE_HOEHE = 297.0;
 
+    /*
+     * Standard: Avery Zweckform L4736REV (A4, 48 Etiketten, 4 × 12). Maße nach der Etikettendatenbank von LibreOffice
+     * (Zweckform 4736): Etikett 45,72 × 21,17 mm, Abstand von Etikett zu Etikett 48,26 mm waagerecht und 21,17 mm
+     * senkrecht, Rand links 9,75 mm, Rand oben 21,41 mm.
+     */
     public const SPALTEN = 4;
 
-    public const REIHEN = 14;
+    public const REIHEN = 12;
 
-    public const ETIKETT_BREITE = 45.6;
+    public const ETIKETT_BREITE = 45.72;
 
-    /** 14 Reihen müssen auf 297 mm passen, daher höchstens 21,21 mm je Etikett. */
-    public const ETIKETT_HOEHE = 21.2;
+    public const ETIKETT_HOEHE = 21.17;
+
+    /** Lücke zwischen zwei Spalten (48,26 mm Abstand minus 45,72 mm Breite). */
+    public const SPALTENABSTAND = 2.54;
+
+    /** Lücke zwischen zwei Reihen (die Reihen schließen lückenlos aneinander an). */
+    public const ZEILENABSTAND = 0.0;
+
+    public const RAND_LINKS = 9.75;
+
+    public const RAND_OBEN = 21.41;
 
     /**
      * @param  Collection<int, Sitzplatz>  $sitzplaetze
@@ -72,14 +86,45 @@ class Platzetiketten
     }
 
     /**
-     * Wie viele Reihen bei der gegebenen Etikettenhöhe und dem oberen Rand auf ein A4-Blatt passen (höchstens REIHEN).
+     * Wie viele Reihen bei der gegebenen Etikettenhöhe, dem Zeilenabstand und dem oberen Rand auf ein A4-Blatt passen
+     * (höchstens REIHEN).
      */
-    public static function passendeReihen(float $hoehe, float $randOben): int
+    public static function passendeReihen(float $hoehe, float $zeilenabstand, float $randOben, int $maxReihen = self::REIHEN): int
     {
         if ($hoehe <= 0) {
             return 0;
         }
 
-        return (int) max(0, min(self::REIHEN, floor((self::SEITE_HOEHE - $randOben + 0.001) / $hoehe)));
+        $reihen = floor((self::SEITE_HOEHE - $randOben + $zeilenabstand + 0.001) / ($hoehe + $zeilenabstand));
+
+        return (int) max(0, min($maxReihen, $reihen));
+    }
+
+    /**
+     * Passen die Spalten mit Breite, Abstand und linkem Rand in die A4-Breite?
+     */
+    public static function passtInDieBreite(float $breite, float $spaltenabstand, float $randLinks, int $spalten = self::SPALTEN): bool
+    {
+        return $randLinks + $spalten * $breite + ($spalten - 1) * $spaltenabstand <= self::SEITE_BREITE + 0.001;
+    }
+
+    /**
+     * Die Standardwerte des Etikettenbogens (Zweckform L4736REV) für die Druckseite.
+     *
+     * @return array{bezeichnung: string, spalten: int, reihen: int, breite: float, hoehe: float, spaltenabstand: float, zeilenabstand: float, rand_links: float, rand_oben: float}
+     */
+    public static function bogen(): array
+    {
+        return [
+            'bezeichnung' => 'Zweckform L4736REV: 45,7 × 21,2 mm, 4 × 12',
+            'spalten' => self::SPALTEN,
+            'reihen' => self::REIHEN,
+            'breite' => self::ETIKETT_BREITE,
+            'hoehe' => self::ETIKETT_HOEHE,
+            'spaltenabstand' => self::SPALTENABSTAND,
+            'zeilenabstand' => self::ZEILENABSTAND,
+            'rand_links' => self::RAND_LINKS,
+            'rand_oben' => self::RAND_OBEN,
+        ];
     }
 }

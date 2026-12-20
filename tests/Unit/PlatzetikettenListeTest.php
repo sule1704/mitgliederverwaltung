@@ -86,59 +86,73 @@ class PlatzetikettenListeTest extends TestCase
 
     public function test_labels_are_split_into_sheets(): void
     {
-        $etiketten = array_map(fn ($i) => ['tisch' => 1, 'platz' => (string) $i, 'zusatz' => false], range(1, 120));
+        $etiketten = array_map(fn ($i) => ['tisch' => 1, 'platz' => (string) $i, 'zusatz' => false], range(1, 100));
 
-        $boegen = Platzetiketten::boegen($etiketten, 56);
+        $boegen = Platzetiketten::boegen($etiketten, 48);
 
         $this->assertCount(3, $boegen);
-        $this->assertSame([56, 56, 8], array_map('count', $boegen));
-        $this->assertSame('57', $boegen[1][0]['platz']);
+        $this->assertSame([48, 48, 4], array_map('count', $boegen));
+        $this->assertSame('49', $boegen[1][0]['platz']);
     }
 
     public function test_skipping_leaves_empty_positions_at_the_start(): void
     {
         $etiketten = array_map(fn ($i) => ['tisch' => 1, 'platz' => (string) $i, 'zusatz' => false], range(1, 60));
 
-        $boegen = Platzetiketten::boegen($etiketten, 56, 10);
+        $boegen = Platzetiketten::boegen($etiketten, 48, 10);
 
         $this->assertCount(2, $boegen);
         $this->assertSame(array_fill(0, 10, null), array_slice($boegen[0], 0, 10));
         $this->assertSame('1', $boegen[0][10]['platz']);
-        $this->assertSame(14, count($boegen[1]));
+        $this->assertSame(22, count($boegen[1]));
     }
 
     public function test_no_labels_give_no_sheets(): void
     {
-        $this->assertSame([], Platzetiketten::boegen([], 56));
+        $this->assertSame([], Platzetiketten::boegen([], 48));
     }
 
     /**
-     * @return array<string, array{0: float, 1: float, 2: int}>
+     * @return array<string, array{0: float, 1: float, 2: float, 3: int}>
      */
     public static function reihen(): array
     {
         return [
-            'passt genau' => [21.2, 0.0, 14],
-            'obere Grenze' => [21.21, 0.0, 14],
-            'zu hoch für 14' => [21.6, 0.0, 13],
-            'niedriger' => [20.0, 0.0, 14],
-            'mit Rand' => [21.2, 5.0, 13],
-            'sehr hoch' => [100.0, 0.0, 2],
-            'ungültig' => [0.0, 0.0, 0],
+            'Zweckform L4736REV' => [21.17, 0.0, 21.41, 12],
+            'ohne oberen Rand wären es mehr, aber höchstens 12' => [21.2, 0.0, 0.0, 12],
+            'höhere Etiketten' => [25.0, 0.0, 21.41, 11],
+            'mit Zeilenabstand' => [21.17, 2.0, 21.41, 11],
+            'großer Rand oben' => [21.2, 0.0, 60.0, 11],
+            'sehr hoch' => [100.0, 0.0, 0.0, 2],
+            'ungültig' => [0.0, 0.0, 0.0, 0],
         ];
     }
 
     #[DataProvider('reihen')]
-    public function test_rows_that_fit_on_an_a4_sheet(float $hoehe, float $randOben, int $erwartet): void
+    public function test_rows_that_fit_on_an_a4_sheet(float $hoehe, float $zeilenabstand, float $randOben, int $erwartet): void
     {
-        $this->assertSame($erwartet, Platzetiketten::passendeReihen($hoehe, $randOben));
+        $this->assertSame($erwartet, Platzetiketten::passendeReihen($hoehe, $zeilenabstand, $randOben));
     }
 
-    public function test_the_default_sheet_fits_on_a4(): void
+    public function test_columns_must_fit_into_the_a4_width(): void
     {
-        $this->assertLessThanOrEqual(Platzetiketten::SEITE_HOEHE, Platzetiketten::REIHEN * Platzetiketten::ETIKETT_HOEHE);
-        $this->assertLessThanOrEqual(Platzetiketten::SEITE_BREITE, Platzetiketten::SPALTEN * Platzetiketten::ETIKETT_BREITE);
-        // 14 Reihen à 21,6 mm wären 302,4 mm und damit höher als A4 (297 mm)
-        $this->assertGreaterThan(Platzetiketten::SEITE_HOEHE, Platzetiketten::REIHEN * 21.6);
+        $this->assertTrue(Platzetiketten::passtInDieBreite(45.72, 2.54, 9.75));
+        $this->assertFalse(Platzetiketten::passtInDieBreite(50.0, 2.54, 9.75));
+        $this->assertFalse(Platzetiketten::passtInDieBreite(45.72, 2.54, 30.0));
+    }
+
+    public function test_the_default_sheet_is_the_zweckform_l4736rev(): void
+    {
+        $this->assertSame(48, Platzetiketten::SPALTEN * Platzetiketten::REIHEN);
+        $this->assertSame(12, Platzetiketten::passendeReihen(Platzetiketten::ETIKETT_HOEHE, Platzetiketten::ZEILENABSTAND, Platzetiketten::RAND_OBEN));
+        $this->assertTrue(Platzetiketten::passtInDieBreite(Platzetiketten::ETIKETT_BREITE, Platzetiketten::SPALTENABSTAND, Platzetiketten::RAND_LINKS));
+        // Etikett 45,7 × 21,2 mm
+        $this->assertEqualsWithDelta(45.7, Platzetiketten::ETIKETT_BREITE, 0.05);
+        $this->assertEqualsWithDelta(21.2, Platzetiketten::ETIKETT_HOEHE, 0.05);
+        // alle zwölf Reihen liegen auf dem Blatt
+        $this->assertLessThanOrEqual(
+            Platzetiketten::SEITE_HOEHE,
+            Platzetiketten::RAND_OBEN + Platzetiketten::REIHEN * Platzetiketten::ETIKETT_HOEHE,
+        );
     }
 }

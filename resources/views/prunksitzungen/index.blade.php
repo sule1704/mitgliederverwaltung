@@ -27,6 +27,8 @@
           <a href="{{ route('prunksitzungen.edit', $p) }}">Ändern</a>
           @if ($p->sitzplaetze_count > 0)
             <a href="{{ route('prunksitzungen.etiketten', $p) }}" target="_blank" rel="noopener">Platzetiketten drucken</a>
+            <a href="{{ route('prunksitzungen.tischetiketten', $p) }}" target="_blank" rel="noopener">Tischetiketten drucken</a>
+            <button type="button" class="saalplan-open" data-action="{{ route('prunksitzungen.saalplan', $p) }}" data-name="{{ $p->name }}">Saalplan drucken</button>
           @endif
           <form method="post" action="{{ route('prunksitzungen.destroy', $p) }}"
                 onsubmit="return confirm('{{ e($p->name) }} wirklich löschen? Der Stuhlplan geht dabei verloren.')">
@@ -54,8 +56,31 @@
     </div>
   </form>
 </dialog>
+<dialog id="saalplanDialog" class="dialog">
+  <form method="get" target="_blank" id="saalplanForm">
+    <h2 id="saalplanTitel">Saalplan drucken</h2>
+    <label><input type="radio" name="a_plaetze" value="0" checked> Ohne A-Plätze</label>
+    <label><input type="radio" name="a_plaetze" value="1"> Mit A-Plätzen (eingeschaltete Zusatzplätze)</label>
+    <div class="dialog-aktionen">
+      <button type="submit">Drucken</button>
+      <button type="button" id="saalplanAbbrechen">Abbrechen</button>
+    </div>
+  </form>
+</dialog>
 <script>
   (function () {
+    var saalDialog = document.getElementById('saalplanDialog');
+    var saalForm = document.getElementById('saalplanForm');
+    document.querySelectorAll('.saalplan-open').forEach(function (knopf) {
+      knopf.addEventListener('click', function () {
+        saalForm.action = knopf.dataset.action;
+        saalForm.reset();
+        document.getElementById('saalplanTitel').textContent = 'Saalplan drucken: ' + knopf.dataset.name;
+        saalDialog.showModal();
+      });
+    });
+    saalForm.addEventListener('submit', function () { saalDialog.close(); });
+    document.getElementById('saalplanAbbrechen').addEventListener('click', function () { saalDialog.close(); });
     var dialog = document.getElementById('importDialog');
     var form = document.getElementById('importForm');
     document.querySelectorAll('.import-open').forEach(function (knopf) {
