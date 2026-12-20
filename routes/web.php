@@ -46,6 +46,14 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('bestellungen', [BestellungController::class, 'index'])->name('bestellungen.index');
+    Route::get('bestellungen/mitglieder', [BestellungController::class, 'mitgliederliste'])->name('bestellungen.mitgliederliste');
+    Route::middleware('can:bestellungen-verwalten')->prefix('bestellungen/{bestellung}')->name('bestellungen.')->group(function () {
+        Route::post('bezahlt', [BestellungController::class, 'bezahlt'])->name('bezahlt');
+        Route::post('gedruckt', [BestellungController::class, 'gedruckt'])->name('gedruckt');
+        Route::get('mitglieder', [BestellungController::class, 'mitglieder'])->name('mitglieder');
+        Route::post('mitglieder', [BestellungController::class, 'mitgliedHinzufuegen'])->name('mitglieder.store');
+        Route::delete('mitglieder/{mitglied}', [BestellungController::class, 'mitgliedEntfernen'])->whereNumber('mitglied')->name('mitglieder.destroy');
+    });
     Route::post('bestellungen/{bestellung}/stornieren', [BestellungController::class, 'stornieren'])->middleware('can:stornieren')->name('bestellungen.stornieren');
     Route::get('warenkorb', [WarenkorbController::class, 'index'])->name('warenkorb.index');
     Route::delete('warenkorb/positionen/{prunksitzung}', [WarenkorbController::class, 'positionEntfernen'])->name('warenkorb.position.destroy');

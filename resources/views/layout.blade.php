@@ -44,14 +44,20 @@
   .toolbar{margin-bottom:1rem}
   .checks label{display:flex;gap:.5rem;align-items:center;margin-top:.4rem}
   .checks input{width:auto;margin:0}
+  .tabs{display:flex;gap:.25rem;border-bottom:1px solid #d1d5db;margin-bottom:1rem}
+  .tabs a{padding:.55rem 1rem;color:#374151;text-decoration:none;border-radius:6px 6px 0 0}
+  .tabs a.aktiv{background:#fff;font-weight:600;box-shadow:0 -1px 4px #0001}
   .badge{display:inline-block;padding:.1rem .55rem;border-radius:999px;font-size:.8rem;font-weight:600}
   .badge-aktiv{background:#dcfce7;color:#166534}
   .badge-ausstehend{background:#fef3c7;color:#92400e}
+  .badge-gedruckt{background:#dbeafe;color:#1e40af}
   .badge-gesperrt{background:#fee2e2;color:#991b1b}
   .warnhinweis{background:#fef3c7;color:#92400e;border-radius:6px;padding:.6rem 1rem;margin-bottom:1rem}
   .inline-reset{display:flex;gap:.4rem;align-items:center;margin-bottom:.4rem}
   .inline-reset input{width:9rem;margin:0;padding:.3rem}
   .actions .inline-reset button{margin:0}
+  .mitglied-zeile{display:flex;gap:1rem;align-items:center;margin:.25rem 0}
+  .mitglied-zeile button{margin:0;padding:0;border:0;background:none;color:#b91c1c;cursor:pointer;font:inherit;text-decoration:underline}
   .flag-form{display:block;margin:.25rem 0;font-size:.85rem}
   .flag-form label{display:flex;align-items:center;gap:.4rem;margin:0;white-space:nowrap;cursor:pointer}
   .flag-form input[type=checkbox]{width:auto;margin:0}

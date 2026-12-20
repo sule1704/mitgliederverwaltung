@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('administer', fn (User $user): bool => $user->isAdministrator());
         Gate::define('mitglieder-sehen', fn (User $user): bool => $user->canViewMembers());
         Gate::define('mitglieder-bearbeiten', fn (User $user): bool => $user->canEditMembers());
+        Gate::define('bestellungen-verwalten', fn (User $user): bool => $user->canCancelOrders());
         Gate::define('stornieren', fn (User $user): bool => $user->canCancelOrders());
     }
 }

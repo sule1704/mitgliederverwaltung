@@ -15,6 +15,6 @@ class BestellungFactory extends Factory
      */
     public function definition(): array
     {
-        return ['user_id' => 1, 'anzahl_tickets' => fake()->numberBetween(1, 10), 'summe' => fake()->randomFloat(2, 0, 200)];
+        return ['user_id' => 1, 'anzahl_tickets' => fake()->numberBetween(1, 10), 'summe' => fake()->randomFloat(2, 0, 200), 'status' => Bestellung::UNBEZAHLT];
     }
 }

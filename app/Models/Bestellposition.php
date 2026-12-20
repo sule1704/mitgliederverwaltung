@@ -27,6 +27,14 @@ class Bestellposition extends Model
     }
 
     /**
+     * @return BelongsTo<Prunksitzung, $this>
+     */
+    public function prunksitzung(): BelongsTo
+    {
+        return $this->belongsTo(Prunksitzung::class);
+    }
+
+    /**
      * @return BelongsTo<Bestellung, $this>
      */
     public function bestellung(): BelongsTo
