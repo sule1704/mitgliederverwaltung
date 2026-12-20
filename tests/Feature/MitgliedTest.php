@@ -37,7 +37,7 @@ class MitgliedTest extends TestCase
 
     public function test_menu_links_to_the_member_pages(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('home'))
             ->assertSee(route('mitglieder.index'), false);
     }
@@ -47,7 +47,7 @@ class MitgliedTest extends TestCase
         Mitglied::factory()->create(['name' => 'Aktivmann']);
         Mitglied::factory()->ausgetreten()->create(['name' => 'Ehemalig']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('mitglieder.index'))
             ->assertSee('Aktivmann')
             ->assertDontSee('Ehemalig');
@@ -66,7 +66,7 @@ class MitgliedTest extends TestCase
         Mitglied::factory()->create(['name' => 'Schmidt', 'ort' => 'Köln']);
         Mitglied::factory()->create(['name' => 'Meier', 'ort' => 'Bonn']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('mitglieder.index', ['q' => 'schmi']))
             ->assertSee('Schmidt')
             ->assertDontSee('Meier');
@@ -76,7 +76,7 @@ class MitgliedTest extends TestCase
     {
         $gruppe = Beitragsgruppe::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->post(route('mitglieder.store'), $this->validData(['beitragsgruppe_id' => $gruppe->id, 'eintritt' => '2024-01-01']))
             ->assertRedirect();
 
@@ -89,7 +89,7 @@ class MitgliedTest extends TestCase
     {
         $mitglied = Mitglied::factory()->create(['iban' => 'DE89370400440532013000', 'zahlungsweg' => 1, 'zahlungsrhythmus' => 12]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('mitglieder.edit', $mitglied))
             ->assertOk()
             ->assertSee('Zahlung')
@@ -101,7 +101,7 @@ class MitgliedTest extends TestCase
     {
         $mitglied = Mitglied::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->put(route('mitglieder.update', $mitglied), $this->validData([
                 'adresstyp_id' => $mitglied->adresstyp_id,
                 'name' => 'Neuer Name',
@@ -120,7 +120,7 @@ class MitgliedTest extends TestCase
     {
         $mitglied = Mitglied::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->delete(route('mitglieder.destroy', $mitglied))
             ->assertRedirect(route('mitglieder.index'));
 
@@ -129,14 +129,14 @@ class MitgliedTest extends TestCase
 
     public function test_required_fields_are_validated(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->post(route('mitglieder.store'), [])
             ->assertSessionHasErrors(['adresstyp_id', 'name', 'strasse', 'plz', 'ort']);
     }
 
     public function test_iban_is_checked_and_normalised(): void
     {
-        $user = User::factory()->create();
+        $user = $this->administrator();
 
         $this->actingAs($user)
             ->post(route('mitglieder.store'), $this->validData(['iban' => 'DE00 1234']))
@@ -151,14 +151,14 @@ class MitgliedTest extends TestCase
 
     public function test_direct_debit_requires_an_iban(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->post(route('mitglieder.store'), $this->validData(['zahlungsweg' => 1]))
             ->assertSessionHasErrors('iban');
     }
 
     public function test_exit_cannot_be_before_entry(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->post(route('mitglieder.store'), $this->validData(['eintritt' => '2024-05-01', 'austritt' => '2024-01-01']))
             ->assertSessionHasErrors('austritt');
     }
@@ -168,7 +168,7 @@ class MitgliedTest extends TestCase
      */
     private function sortedNames(string $query): array
     {
-        $response = $this->actingAs(User::factory()->create())->get(route('mitglieder.index').'?'.$query);
+        $response = $this->actingAs($this->administrator())->get(route('mitglieder.index').'?'.$query);
 
         return $response->viewData('mitglieder')->pluck('name')->all();
     }
@@ -216,7 +216,7 @@ class MitgliedTest extends TestCase
     {
         Mitglied::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('mitglieder.index', ['q' => 'x', 'sort' => 'ort']))
             ->assertSee('sort=ort&amp;dir=desc', false)
             ->assertSee('q=x', false)
@@ -228,7 +228,7 @@ class MitgliedTest extends TestCase
      */
     private function csvRows(string $query = ''): array
     {
-        $response = $this->actingAs(User::factory()->create())->get(route('mitglieder.export').'?'.$query);
+        $response = $this->actingAs($this->administrator())->get(route('mitglieder.export').'?'.$query);
         $response->assertOk()->assertHeader('content-disposition');
         $content = $response->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
@@ -297,9 +297,51 @@ class MitgliedTest extends TestCase
     {
         Mitglied::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('mitglieder.index', ['q' => 'x', 'status' => 'alle']))
             ->assertSee('CSV exportieren')
             ->assertSee('mitglieder/export?q=x&amp;status=alle', false);
+    }
+
+    public function test_the_board_and_the_cashier_can_see_but_not_change_members(): void
+    {
+        $mitglied = Mitglied::factory()->create(['name' => 'Beispielmann']);
+
+        foreach ([$this->vorstand(), $this->kassierer()] as $benutzer) {
+            $this->actingAs($benutzer)->get(route('mitglieder.index'))
+                ->assertOk()
+                ->assertSee('Beispielmann')
+                ->assertDontSee('Mitglied anlegen')
+                ->assertDontSee(route('mitglieder.edit', $mitglied), false);
+            $this->get(route('mitglieder.export'))->assertOk();
+            $this->get(route('home'))->assertSee('Mitgliederliste')->assertDontSee('Mitglied anlegen');
+
+            $this->get(route('mitglieder.create'))->assertForbidden();
+            $this->get(route('mitglieder.edit', $mitglied))->assertForbidden();
+            $this->put(route('mitglieder.update', $mitglied), [])->assertForbidden();
+            $this->delete(route('mitglieder.destroy', $mitglied))->assertForbidden();
+        }
+
+        $this->assertModelExists($mitglied);
+    }
+
+    public function test_the_administrator_can_see_and_change_members(): void
+    {
+        $mitglied = Mitglied::factory()->create();
+
+        $this->actingAs($this->administrator())->get(route('mitglieder.index'))->assertOk()->assertSee('Mitglied anlegen');
+        $this->get(route('mitglieder.edit', $mitglied))->assertOk();
+    }
+
+    public function test_users_without_a_fitting_role_cannot_access_members(): void
+    {
+        $mitglied = Mitglied::factory()->create();
+
+        foreach ([User::factory()->create(), $this->gremium()] as $benutzer) {
+            $this->actingAs($benutzer)->get(route('mitglieder.index'))->assertForbidden();
+            $this->get(route('mitglieder.export'))->assertForbidden();
+            $this->get(route('mitglieder.edit', $mitglied))->assertForbidden();
+            $this->get(route('home'))->assertDontSee('Mitgliederliste');
+        }
     }
 }

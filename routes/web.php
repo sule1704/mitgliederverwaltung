@@ -26,8 +26,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/password', [AccountPasswordController::class, 'edit'])->name('account.password.edit');
     Route::put('/account/password', [AccountPasswordController::class, 'update'])->name('account.password.update');
 
-    Route::get('mitglieder/export', [MitgliedController::class, 'export'])->name('mitglieder.export');
-    Route::resource('mitglieder', MitgliedController::class)->except('show')->parameters(['mitglieder' => 'mitglied']);
+    Route::middleware('can:mitglieder-sehen')->group(function () {
+        Route::get('mitglieder/export', [MitgliedController::class, 'export'])->name('mitglieder.export');
+        Route::resource('mitglieder', MitgliedController::class)->only('index')->parameters(['mitglieder' => 'mitglied']);
+    });
+    Route::middleware('can:mitglieder-bearbeiten')->group(function () {
+        Route::resource('mitglieder', MitgliedController::class)->except(['index', 'show'])->parameters(['mitglieder' => 'mitglied']);
+    });
 
     Route::prefix('veranstaltungen')->group(function () {
         Route::resource('prunksitzungen', PrunksitzungController::class)->parameters(['prunksitzungen' => 'prunksitzung']);

@@ -102,10 +102,17 @@
   .dialog{border:0;border-radius:8px;box-shadow:0 8px 32px #0005;padding:1.5rem;width:min(520px,92vw)}
   .dialog::backdrop{background:#0006}
   .dialog h2{margin-top:0}
+  .dialog label.auswahl{display:flex;align-items:center;gap:.6rem;margin-top:.75rem;font-size:1rem;cursor:pointer}
+  .dialog label.auswahl input{width:auto;margin:0}
   .dialog-aktionen{display:flex;gap:.5rem;margin-top:1.5rem}
   .dialog-aktionen button{margin:0}
   .logo-vorschau{display:inline-block;margin:.5rem 0;padding:.5rem;border:1px solid #e5e7eb;border-radius:6px;background:repeating-conic-gradient(#f3f4f6 0 25%,#fff 0 50%) 0 0/16px 16px}
   .logo-vorschau img{display:block;max-height:80px;max-width:100%}
+  .logo-zeile .logo-vorschau img{max-height:none}
+  .logo-zeile{display:flex;gap:1rem;align-items:flex-end}
+  .logo-zeile label{flex:1;min-width:0}
+  .logo-zeile .logo-vorschau{flex:none;margin:0}
+  .logo-vorschau[hidden]{display:none}
   .legende{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin:1rem 0}
   .legende .sitz{display:inline-block;vertical-align:middle;margin-right:.3rem}
 </style>

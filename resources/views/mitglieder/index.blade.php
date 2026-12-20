@@ -22,7 +22,7 @@
       </select>
     </label>
     <button type="submit">Filtern</button>
-    <a class="btn" href="{{ route('mitglieder.create') }}">Mitglied anlegen</a>
+    @can('mitglieder-bearbeiten')<a class="btn" href="{{ route('mitglieder.create') }}">Mitglied anlegen</a>@endcan
     <a class="btn" href="{{ route('mitglieder.export', array_filter(['q' => $suche, 'status' => $status, 'sort' => $sort, 'dir' => $richtung])) }}">CSV exportieren</a>
   </form>
   <p class="muted">{{ $mitglieder->total() }} Treffer</p>
@@ -40,7 +40,7 @@
     @forelse ($mitglieder as $m)
       <tr>
         <td>{{ $m->id }}</td>
-        <td><a href="{{ route('mitglieder.edit', $m) }}">{{ $m->voller_name }}</a></td>
+        <td>@can('mitglieder-bearbeiten')<a href="{{ route('mitglieder.edit', $m) }}">{{ $m->voller_name }}</a>@else{{ $m->voller_name }}@endcan</td>
         <td>{{ $m->plz }} {{ $m->ort }}</td>
         <td>{{ $m->email }}</td>
         <td>{{ $m->beitragsgruppe?->bezeichnung }}</td>

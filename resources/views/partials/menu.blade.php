@@ -1,11 +1,13 @@
 <nav class="nav">
+  @can('mitglieder-sehen')
   <div class="menu" tabindex="0">
     <span>Mitglieder</span>
     <div class="drop">
       <a href="{{ route('mitglieder.index') }}">Mitgliederliste</a>
-      <a href="{{ route('mitglieder.create') }}">Mitglied anlegen</a>
+      @can('mitglieder-bearbeiten')<a href="{{ route('mitglieder.create') }}">Mitglied anlegen</a>@endcan
     </div>
   </div>
+  @endcan
   <div class="menu" tabindex="0">
     <span>Veranstaltungen</span>
     <div class="drop">

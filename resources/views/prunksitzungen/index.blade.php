@@ -59,8 +59,8 @@
 <dialog id="saalplanDialog" class="dialog">
   <form method="get" target="_blank" id="saalplanForm">
     <h2 id="saalplanTitel">Saalplan drucken</h2>
-    <label><input type="radio" name="a_plaetze" value="0" checked> Ohne A-Plätze</label>
-    <label><input type="radio" name="a_plaetze" value="1"> Mit A-Plätzen (eingeschaltete Zusatzplätze)</label>
+    <label class="auswahl"><input type="radio" name="a_plaetze" value="0" checked> Ohne A-Plätze</label>
+    <label class="auswahl"><input type="radio" name="a_plaetze" value="1"> Mit A-Plätzen (eingeschaltete Zusatzplätze)</label>
     <div class="dialog-aktionen">
       <button type="submit">Drucken</button>
       <button type="button" id="saalplanAbbrechen">Abbrechen</button>

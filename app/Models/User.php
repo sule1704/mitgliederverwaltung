@@ -78,6 +78,22 @@ class User extends Authenticatable
         $this->update(['password' => $password, 'must_change_password' => ! $this->password_locked]);
     }
 
+    /**
+     * Mitglieder sehen (Liste und Export) dürfen Administrator, Vorstand und Kassierer.
+     */
+    public function canViewMembers(): bool
+    {
+        return $this->roles()->whereIn('key', [Role::KEY_ADMINISTRATOR, Role::KEY_VORSTAND, Role::KEY_KASSIERER])->exists();
+    }
+
+    /**
+     * Mitglieder anlegen, ändern und löschen darf nur der Administrator.
+     */
+    public function canEditMembers(): bool
+    {
+        return $this->isAdministrator();
+    }
+
     public function isLastAdministrator(): bool
     {
         return $this->isAdministrator()

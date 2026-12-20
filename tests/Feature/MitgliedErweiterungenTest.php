@@ -6,7 +6,6 @@ use App\Enums\Datentyp;
 use App\Models\Eigenschaft;
 use App\Models\Eigenschaftgruppe;
 use App\Models\Mitglied;
-use App\Models\User;
 use App\Models\Zusatzfeld;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -35,7 +34,7 @@ class MitgliedErweiterungenTest extends TestCase
     {
         $mitglied = Mitglied::factory()->create();
         [$a, $b] = Eigenschaft::factory()->count(2)->create();
-        $user = User::factory()->create();
+        $user = $this->administrator();
 
         $this->actingAs($user)->put(route('mitglieder.update', $mitglied), $this->data($mitglied, ['eigenschaften' => [$a->id, $b->id]]))->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing([$a->id, $b->id], $mitglied->eigenschaften()->pluck('eigenschaften.id')->all());
@@ -52,7 +51,7 @@ class MitgliedErweiterungenTest extends TestCase
         $gruppe = Eigenschaftgruppe::factory()->create(['pflicht' => true, 'max1' => true]);
         [$a, $b] = Eigenschaft::factory()->count(2)->create(['eigenschaftgruppe_id' => $gruppe->id]);
         $mitglied = Mitglied::factory()->create();
-        $user = User::factory()->create();
+        $user = $this->administrator();
 
         $this->actingAs($user)->put(route('mitglieder.update', $mitglied), $this->data($mitglied))->assertSessionHasErrors('eigenschaften');
         $this->put(route('mitglieder.update', $mitglied), $this->data($mitglied, ['eigenschaften' => [$a->id, $b->id]]))->assertSessionHasErrors('eigenschaften');
@@ -68,7 +67,7 @@ class MitgliedErweiterungenTest extends TestCase
         $geld = Zusatzfeld::factory()->datentyp(Datentyp::WAEHRUNG)->create();
         $mitglied = Mitglied::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->put(route('mitglieder.update', $mitglied), $this->data($mitglied, ['zusatzfelder' => [
                 $text->id => 'Größe M',
                 $zahl->id => '7',
@@ -90,7 +89,7 @@ class MitgliedErweiterungenTest extends TestCase
     {
         $feld = Zusatzfeld::factory()->create();
         $mitglied = Mitglied::factory()->create();
-        $user = User::factory()->create();
+        $user = $this->administrator();
 
         $this->actingAs($user)->put(route('mitglieder.update', $mitglied), $this->data($mitglied, ['zusatzfelder' => [$feld->id => 'x']]));
         $this->assertCount(1, $mitglied->zusatzfeldWerte);
@@ -104,7 +103,7 @@ class MitgliedErweiterungenTest extends TestCase
         $zahl = Zusatzfeld::factory()->datentyp(Datentyp::GANZZAHL)->create();
         $mitglied = Mitglied::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->put(route('mitglieder.update', $mitglied), $this->data($mitglied, ['zusatzfelder' => [$zahl->id => 'abc']]))
             ->assertSessionHasErrors("zusatzfelder.{$zahl->id}");
     }
@@ -116,7 +115,7 @@ class MitgliedErweiterungenTest extends TestCase
         $mitglied = Mitglied::factory()->create();
         $mitglied->eigenschaften()->attach($eigenschaft);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs($this->administrator())
             ->get(route('mitglieder.edit', $mitglied))
             ->assertOk()
             ->assertSee('Büttenredner')

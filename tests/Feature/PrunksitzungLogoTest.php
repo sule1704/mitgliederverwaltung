@@ -102,6 +102,17 @@ class PrunksitzungLogoTest extends TestCase
         $this->get(route('prunksitzungen.show', $p))->assertSee(route('prunksitzungen.logo', $p), false);
     }
 
+    public function test_the_logo_preview_next_to_the_import_field_uses_ten_percent_of_the_resolution(): void
+    {
+        $p = Prunksitzung::factory()->create();
+        PrunksitzungLogo::factory()->create(['prunksitzung_id' => $p->id, 'breite' => 300, 'hoehe' => 120]);
+
+        $this->actingAs(User::factory()->create())->get(route('prunksitzungen.edit', $p))
+            ->assertSee('width:30px;height:12px', false)
+            ->assertSee('id="logoVorschau"', false);
+        $this->get(route('prunksitzungen.create'))->assertSee('id="logoVorschau"', false)->assertSee('id="logoDatei"', false);
+    }
+
     public function test_without_a_logo_the_pages_offer_the_import_only(): void
     {
         $p = Prunksitzung::factory()->create();

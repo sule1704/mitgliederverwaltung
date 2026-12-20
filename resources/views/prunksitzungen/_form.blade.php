@@ -23,12 +23,39 @@
 </div>
 <div class="muted">Feste Kategorien: Normal (Standard), Aktiv und Frei. Beim Verkauf im Stuhlplan wird die Kategorie gewählt. Eingabe mit Komma oder Punkt, 0 = kostenlos.</div>
 <h3>Logo für das Ticket</h3>
-@if ($prunksitzung->exists && $prunksitzung->logo)
-  <div class="logo-vorschau"><img src="{{ route('prunksitzungen.logo', $prunksitzung) }}?v={{ $prunksitzung->logo->updated_at->timestamp }}" alt="Logo {{ $prunksitzung->name }}"></div>
-  <div class="muted">{{ $prunksitzung->logo->dateiname }} · {{ $prunksitzung->logo->breite }} × {{ $prunksitzung->logo->hoehe }} Pixel · {{ $prunksitzung->logo->groesseLesbar() }}</div>
+@php($logo = $prunksitzung->exists ? $prunksitzung->logo : null)
+@if ($logo)
+  <div class="muted">{{ $logo->dateiname }} · {{ $logo->breite }} × {{ $logo->hoehe }} Pixel · {{ $logo->groesseLesbar() }}</div>
   <div class="checks"><label><input type="checkbox" name="logo_entfernen" value="1"> Logo entfernen</label></div>
 @endif
-<label>{{ $prunksitzung->exists && $prunksitzung->logo ? 'Logo ersetzen' : 'Logo importieren' }} (optional)<input type="file" name="logo" accept="image/png,image/jpeg"></label>
+<div class="logo-zeile">
+  <label>{{ $logo ? 'Logo ersetzen' : 'Logo importieren' }} (optional)<input type="file" name="logo" id="logoDatei" accept="image/png,image/jpeg"></label>
+  <div class="logo-vorschau" id="logoVorschau" title="Vorschau mit 10 % der Auflösung" @if (! $logo) hidden @endif>
+    @if ($logo)<img src="{{ route('prunksitzungen.logo', $prunksitzung) }}?v={{ $logo->updated_at->timestamp }}" alt="Logo {{ $prunksitzung->name }}" style="width:{{ max(1, round($logo->breite * 0.1)) }}px;height:{{ max(1, round($logo->hoehe * 0.1)) }}px">@else<img alt="Vorschau des gewählten Logos">@endif
+  </div>
+</div>
+<script>
+  (function () {
+    var feld = document.getElementById('logoDatei');
+    var box = document.getElementById('logoVorschau');
+    if (!feld || !box) { return; }
+    var bild = box.querySelector('img');
+    feld.addEventListener('change', function () {
+      var datei = feld.files && feld.files[0];
+      if (!datei) { return; }
+      var url = URL.createObjectURL(datei);
+      var probe = new Image();
+      probe.onload = function () {
+        bild.style.width = Math.max(1, Math.round(probe.naturalWidth * 0.1)) + 'px';
+        bild.style.height = Math.max(1, Math.round(probe.naturalHeight * 0.1)) + 'px';
+        bild.src = url;
+        box.hidden = false;
+      };
+      probe.onerror = function () { box.hidden = true; };
+      probe.src = url;
+    });
+  })();
+</script>
 <div class="muted">PNG oder JPG, höchstens 2 MB und 4000 × 4000 Pixel. Das Logo erscheint später auf dem gedruckten Ticket.</div>
 @error('logo')<div class="err">{{ $message }}</div>@enderror
 <label>Saalaufteilung (optional)

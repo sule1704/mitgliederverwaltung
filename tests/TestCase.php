@@ -32,4 +32,20 @@ abstract class TestCase extends BaseTestCase
 
         return $user;
     }
+
+    protected function vorstand(): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::systemrolle(Role::KEY_VORSTAND));
+
+        return $user;
+    }
+
+    protected function gremium(): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::systemrolle(Role::KEY_GREMIUM));
+
+        return $user;
+    }
 }

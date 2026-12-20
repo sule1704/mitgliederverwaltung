@@ -22,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('administer', fn (User $user): bool => $user->isAdministrator());
+        Gate::define('mitglieder-sehen', fn (User $user): bool => $user->canViewMembers());
+        Gate::define('mitglieder-bearbeiten', fn (User $user): bool => $user->canEditMembers());
         Gate::define('stornieren', fn (User $user): bool => $user->canCancelOrders());
     }
 }
