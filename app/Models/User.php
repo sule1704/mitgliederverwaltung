@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'must_change_password', 'password_locked'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,12 +28,15 @@ class User extends Authenticatable
 
     public function isAdministrator(): bool
     {
-        return $this->hasRole(Role::ADMINISTRATOR);
+        return $this->hasRole(Role::KEY_ADMINISTRATOR);
     }
 
-    public function hasRole(string $name): bool
+    /**
+     * Prüft eine Rolle anhand ihres festen Schlüssels (nicht des änderbaren Namens).
+     */
+    public function hasRole(string $key): bool
     {
-        return $this->roles()->where('name', $name)->exists();
+        return $this->roles()->where('key', $key)->exists();
     }
 
     /**
@@ -41,14 +44,45 @@ class User extends Authenticatable
      */
     public function canCancelOrders(): bool
     {
-        return $this->roles()->whereIn('name', [Role::ADMINISTRATOR, Role::KASSIERER])->exists();
+        return $this->roles()->whereIn('key', [Role::KEY_ADMINISTRATOR, Role::KEY_KASSIERER])->exists();
+    }
+
+    /**
+     * Muss der Benutzer beim nächsten Aufruf ein neues Passwort vergeben? Gesperrte Konten nie (Sackgasse).
+     */
+    public function mustChangePassword(): bool
+    {
+        return $this->must_change_password && ! $this->password_locked;
+    }
+
+    /**
+     * Anzeigestatus für die Benutzerverwaltung.
+     *
+     * @return 'gesperrt'|'ausstehend'|'aktiv'
+     */
+    public function passwordStatus(): string
+    {
+        return match (true) {
+            (bool) $this->password_locked => 'gesperrt',
+            (bool) $this->must_change_password => 'ausstehend',
+            default => 'aktiv',
+        };
+    }
+
+    /**
+     * Setzt ein Passwort durch die Verwaltung: Der Benutzer muss es beim nächsten Login ändern,
+     * außer die Passwortänderung ist für das Konto gesperrt.
+     */
+    public function resetPassword(string $password): void
+    {
+        $this->update(['password' => $password, 'must_change_password' => ! $this->password_locked]);
     }
 
     public function isLastAdministrator(): bool
     {
         return $this->isAdministrator()
             && ! User::whereKeyNot($this->getKey())
-                ->whereHas('roles', fn ($query) => $query->where('name', Role::ADMINISTRATOR))
+                ->whereHas('roles', fn ($query) => $query->where('key', Role::KEY_ADMINISTRATOR))
                 ->exists();
     }
 
@@ -62,6 +96,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'must_change_password' => 'boolean',
+            'password_locked' => 'boolean',
         ];
     }
 }

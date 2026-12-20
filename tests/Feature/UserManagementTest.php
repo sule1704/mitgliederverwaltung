@@ -104,7 +104,7 @@ class UserManagementTest extends TestCase
     {
         $admin = $this->administrator();
         $other = User::factory()->create();
-        $other->roles()->attach(Role::where('name', Role::ADMINISTRATOR)->first());
+        $other->roles()->attach(Role::where('key', Role::KEY_ADMINISTRATOR)->first());
 
         $this->actingAs($admin)->delete(route('verwaltung.users.destroy', $other))->assertRedirect();
         $this->assertModelMissing($other);

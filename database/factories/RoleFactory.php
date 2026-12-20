@@ -23,11 +23,21 @@ class RoleFactory extends Factory
 
     public function administrator(): static
     {
-        return $this->state(fn () => ['name' => Role::ADMINISTRATOR, 'description' => 'Voller Zugriff auf die Verwaltung']);
+        return $this->state(fn () => ['key' => Role::KEY_ADMINISTRATOR, 'name' => Role::ADMINISTRATOR, 'description' => 'Voller Zugriff auf die Verwaltung']);
     }
 
     public function kassierer(): static
     {
-        return $this->state(fn () => ['name' => Role::KASSIERER, 'description' => 'Darf Bestellungen stornieren']);
+        return $this->state(fn () => ['key' => Role::KEY_KASSIERER, 'name' => Role::KASSIERER, 'description' => 'Darf Bestellungen stornieren']);
+    }
+
+    public function vorstand(): static
+    {
+        return $this->state(fn () => ['key' => Role::KEY_VORSTAND, 'name' => Role::VORSTAND, 'description' => 'Mitglied des Vorstands']);
+    }
+
+    public function gremium(): static
+    {
+        return $this->state(fn () => ['key' => Role::KEY_GREMIUM, 'name' => Role::GREMIUM, 'description' => 'Mitglied des Gremiums']);
     }
 }

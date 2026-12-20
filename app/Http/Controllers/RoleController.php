@@ -36,12 +36,6 @@ class RoleController extends Controller
 
     public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
     {
-        if ($role->istGeschuetzt() && $request->validated('name') !== $role->name) {
-            return back()->withInput()->withErrors([
-                'name' => 'Die Rolle "'.$role->name.'" kann nicht umbenannt werden.',
-            ]);
-        }
-
         $role->update($request->validated());
 
         return redirect()->route('verwaltung.roles.index')->with('status', 'Rolle wurde gespeichert.');
@@ -49,7 +43,7 @@ class RoleController extends Controller
 
     public function destroy(Role $role): RedirectResponse
     {
-        if ($role->istGeschuetzt()) {
+        if ($role->istSystemrolle()) {
             return back()->withErrors(['delete' => 'Die Rolle "'.$role->name.'" kann nicht gelöscht werden.']);
         }
 

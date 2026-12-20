@@ -7,9 +7,13 @@
     @csrf
     @method('PUT')
     @if (session('status'))<div class="ok">{{ session('status') }}</div>@endif
-    <label>Aktuelles Passwort<input type="password" name="current_password" required autocomplete="current-password"></label>
-    @error('current_password')<div class="err">{{ $message }}</div>@enderror
-    <label>Neues Passwort<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+    @if ($erzwungen)
+      <div class="err">Bitte lege ein persönliches Passwort fest, bevor du fortfährst.</div>
+    @else
+      <label>Aktuelles Passwort<input type="password" name="current_password" required autocomplete="current-password"></label>
+      @error('current_password')<div class="err">{{ $message }}</div>@enderror
+    @endif
+    <label>Neues Passwort<input type="password" name="password" required minlength="8" autocomplete="new-password" @if ($erzwungen) autofocus @endif></label>
     @error('password')<div class="err">{{ $message }}</div>@enderror
     <label>Neues Passwort wiederholen<input type="password" name="password_confirmation" required autocomplete="new-password"></label>
     <button type="submit">Passwort speichern</button>

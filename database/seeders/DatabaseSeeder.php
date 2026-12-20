@@ -26,22 +26,17 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $role = Role::firstOrCreate(
-            ['name' => Role::ADMINISTRATOR],
-            ['description' => 'Voller Zugriff auf die Verwaltung'],
-        );
-
-        Role::firstOrCreate(
-            ['name' => Role::KASSIERER],
-            ['description' => 'Darf Bestellungen stornieren'],
-        );
+        foreach (array_keys(Role::SYSTEMROLLEN) as $key) {
+            Role::systemrolle($key);
+        }
+        $administrator = Role::systemrolle(Role::KEY_ADMINISTRATOR);
 
         // Default login admin/admin: change the password after the first login!
         $admin = User::firstOrCreate(
             ['name' => 'admin'],
-            ['email' => 'admin@example.com', 'password' => 'admin'],
+            ['email' => 'admin@example.com', 'password' => 'admin', 'must_change_password' => true],
         );
 
-        $admin->roles()->syncWithoutDetaching([$role->id]);
+        $admin->roles()->syncWithoutDetaching([$administrator->id]);
     }
 }

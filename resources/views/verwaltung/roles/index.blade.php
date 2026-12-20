@@ -11,12 +11,12 @@
     <tbody>
     @foreach ($roles as $role)
       <tr>
-        <td>{{ $role->name }}</td>
+        <td>{{ $role->name }}@if ($role->istSystemrolle()) <span class="badge badge-aktiv" title="Systemrolle: Rechte hängen an der Rolle, nicht am Namen. Umbenennen ist möglich, löschen nicht.">System</span>@endif</td>
         <td>{{ $role->description }}</td>
         <td>{{ $role->users_count }}</td>
         <td class="actions">
           <a href="{{ route('verwaltung.roles.edit', $role) }}">Ändern</a>
-          @unless ($role->istGeschuetzt())
+          @unless ($role->istSystemrolle())
           <form method="post" action="{{ route('verwaltung.roles.destroy', $role) }}"
                 onsubmit="return confirm('Rolle {{ e($role->name) }} wirklich löschen?')">
             @csrf @method('DELETE')

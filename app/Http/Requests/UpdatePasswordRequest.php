@@ -2,14 +2,16 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Hash;
 
 class UpdatePasswordRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return ! $this->user()->password_locked;
     }
 
     /**
@@ -17,6 +19,18 @@ class UpdatePasswordRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Beim Pflichtwechsel (neues oder zurückgesetztes Passwort) ist das aktuelle Passwort nicht nötig.
+        if ($this->user()->mustChangePassword()) {
+            return [
+                'password' => [
+                    'required', 'string', 'min:8', 'confirmed',
+                    fn (string $attribute, mixed $value, Closure $fail) => Hash::check((string) $value, $this->user()->password)
+                        ? $fail('Das neue Passwort muss sich vom aktuellen unterscheiden.')
+                        : null,
+                ],
+            ];
+        }
+
         return [
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],

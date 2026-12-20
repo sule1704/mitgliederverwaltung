@@ -44,6 +44,18 @@
   .toolbar{margin-bottom:1rem}
   .checks label{display:flex;gap:.5rem;align-items:center;margin-top:.4rem}
   .checks input{width:auto;margin:0}
+  .badge{display:inline-block;padding:.1rem .55rem;border-radius:999px;font-size:.8rem;font-weight:600}
+  .badge-aktiv{background:#dcfce7;color:#166534}
+  .badge-ausstehend{background:#fef3c7;color:#92400e}
+  .badge-gesperrt{background:#fee2e2;color:#991b1b}
+  .warnhinweis{background:#fef3c7;color:#92400e;border-radius:6px;padding:.6rem 1rem;margin-bottom:1rem}
+  .inline-reset{display:flex;gap:.4rem;align-items:center;margin-bottom:.4rem}
+  .inline-reset input{width:9rem;margin:0;padding:.3rem}
+  .actions .inline-reset button{margin:0}
+  .flag-form{display:block;margin:.25rem 0;font-size:.85rem}
+  .flag-form label{display:flex;align-items:center;gap:.4rem;margin:0;white-space:nowrap;cursor:pointer}
+  .flag-form input[type=checkbox]{width:auto;margin:0}
+  td.actions .zeilenaktionen{margin-top:.4rem}
   .muted{color:#6b7280;font-size:.85rem}
   .card.xl{width:100%;max-width:900px}
   .tabs{display:flex;gap:.25rem;border-bottom:2px solid #e5e7eb;margin-bottom:1rem;flex-wrap:wrap}

@@ -32,7 +32,7 @@
   <div class="menu edge" tabindex="0">
     <span>Account ({{ auth()->user()->name }})</span>
     <div class="drop">
-      <a href="{{ route('account.password.edit') }}">Passwort ändern</a>
+      @unless (auth()->user()->password_locked)<a href="{{ route('account.password.edit') }}">Passwort ändern</a>@endunless
       <form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Abmelden</button></form>
     </div>
   </div>

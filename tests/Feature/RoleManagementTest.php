@@ -48,14 +48,10 @@ class RoleManagementTest extends TestCase
             ->assertSessionHasErrors('name');
     }
 
-    public function test_administrator_role_is_protected(): void
+    public function test_administrator_role_cannot_be_deleted(): void
     {
         $admin = $this->administrator();
-        $role = Role::where('name', Role::ADMINISTRATOR)->firstOrFail();
-
-        $this->actingAs($admin)
-            ->put(route('verwaltung.roles.update', $role), ['name' => 'Chef'])
-            ->assertSessionHasErrors('name');
+        $role = Role::where('key', Role::KEY_ADMINISTRATOR)->firstOrFail();
 
         $this->actingAs($admin)
             ->delete(route('verwaltung.roles.destroy', $role))
@@ -79,36 +75,60 @@ class RoleManagementTest extends TestCase
     {
         $this->seed();
 
-        $this->assertDatabaseHas('roles', ['name' => Role::KASSIERER]);
+        $this->assertDatabaseHas('roles', ['key' => Role::KEY_KASSIERER, 'name' => Role::KASSIERER]);
         $this->seed(); // wiederholbar
-        $this->assertSame(1, Role::where('name', Role::KASSIERER)->count());
+        $this->assertSame(1, Role::where('key', Role::KEY_KASSIERER)->count());
+
+        Role::where('key', Role::KEY_KASSIERER)->update(['name' => 'Kasse']);
+        $this->seed(); // umbenannte Systemrolle wird nicht doppelt angelegt
+        $this->assertSame(1, Role::where('key', Role::KEY_KASSIERER)->count());
     }
 
-    public function test_cashier_role_is_protected_like_the_administrator_role(): void
+    public function test_cashier_role_cannot_be_deleted_like_the_administrator_role(): void
     {
         $admin = $this->administrator();
         $role = Role::factory()->kassierer()->create();
 
-        $this->actingAs($admin)
-            ->put(route('verwaltung.roles.update', $role), ['name' => 'Kasse'])
-            ->assertSessionHasErrors('name');
-        $this->delete(route('verwaltung.roles.destroy', $role))->assertSessionHasErrors('delete');
+        $this->actingAs($admin)->delete(route('verwaltung.roles.destroy', $role))->assertSessionHasErrors('delete');
 
-        $this->assertSame(Role::KASSIERER, $role->fresh()->name);
-        $this->get(route('verwaltung.roles.index'))
-            ->assertSee('Kassierer')
-            ->assertDontSee('Rolle Kassierer wirklich löschen');
+        $this->assertModelExists($role);
     }
 
-    public function test_protected_roles_can_still_change_their_description(): void
+    public function test_system_roles_can_be_renamed_and_keep_their_rights(): void
     {
-        $role = Role::factory()->kassierer()->create();
+        $admin = $this->administrator();
+        $adminRole = Role::where('key', Role::KEY_ADMINISTRATOR)->firstOrFail();
+        $kassierer = $this->kassierer();
+        $kassiererRole = Role::where('key', Role::KEY_KASSIERER)->firstOrFail();
 
-        $this->actingAs($this->administrator())
-            ->put(route('verwaltung.roles.update', $role), ['name' => Role::KASSIERER, 'description' => 'Kasse am Eingang'])
+        $this->actingAs($admin)
+            ->put(route('verwaltung.roles.update', $adminRole), ['name' => 'Chef', 'description' => 'x'])
+            ->assertSessionHasNoErrors();
+        $this->put(route('verwaltung.roles.update', $kassiererRole), ['name' => 'Kasse', 'description' => 'y'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('Kasse am Eingang', $role->fresh()->description);
+        $this->assertSame('Chef', $adminRole->fresh()->name);
+        $this->assertSame(Role::KEY_ADMINISTRATOR, $adminRole->fresh()->key);
+        $this->assertTrue($admin->fresh()->isAdministrator());
+        $this->assertTrue($kassierer->fresh()->canCancelOrders());
+        $this->get(route('verwaltung.roles.index'))->assertOk()->assertSee('Chef')->assertSee('System');
+    }
+
+    public function test_a_custom_role_named_like_a_system_role_grants_no_rights(): void
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::factory()->create(['name' => 'Administrator']));
+
+        $this->assertFalse($user->isAdministrator());
+        $this->actingAs($user)->get(route('verwaltung.users.index'))->assertForbidden();
+    }
+
+    public function test_the_role_key_cannot_be_set_through_the_form(): void
+    {
+        $this->actingAs($this->administrator())
+            ->post(route('verwaltung.roles.store'), ['name' => 'Eigene', 'key' => Role::KEY_ADMINISTRATOR]);
+
+        $this->assertNull(Role::where('name', 'Eigene')->firstOrFail()->key);
     }
 
     public function test_the_cashier_role_can_be_assigned_to_a_user(): void
@@ -124,5 +144,33 @@ class RoleManagementTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertTrue($user->fresh()->canCancelOrders());
+    }
+
+    public function test_the_seeder_creates_the_board_and_committee_system_roles(): void
+    {
+        $this->seed();
+
+        $this->assertDatabaseHas('roles', ['key' => Role::KEY_VORSTAND, 'name' => 'Vorstand']);
+        $this->assertDatabaseHas('roles', ['key' => Role::KEY_GREMIUM, 'name' => 'Gremium']);
+
+        $vorstand = Role::where('key', Role::KEY_VORSTAND)->firstOrFail();
+        $this->actingAs($this->administrator())->delete(route('verwaltung.roles.destroy', $vorstand))->assertSessionHasErrors('delete');
+        $this->put(route('verwaltung.roles.update', $vorstand), ['name' => 'Präsidium'])->assertSessionHasNoErrors();
+        $this->seed();
+        $this->assertSame(1, Role::where('key', Role::KEY_VORSTAND)->count());
+        $this->assertSame(0, Role::where('name', 'Vorstand')->count());
+    }
+
+    public function test_seeding_adopts_an_existing_role_with_the_same_name_and_keeps_its_users(): void
+    {
+        $vorhanden = Role::factory()->create(['name' => 'Vorstand']);
+        $user = User::factory()->create();
+        $user->roles()->attach($vorhanden);
+
+        $this->seed();
+
+        $this->assertSame(Role::KEY_VORSTAND, $vorhanden->fresh()->key);
+        $this->assertSame(1, Role::where('name', 'Vorstand')->count());
+        $this->assertTrue($user->fresh()->roles->contains($vorhanden));
     }
 }

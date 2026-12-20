@@ -20,7 +20,7 @@ abstract class TestCase extends BaseTestCase
     protected function administrator(): User
     {
         $user = User::factory()->create();
-        $user->roles()->attach(Role::firstOrCreate(['name' => Role::ADMINISTRATOR]));
+        $user->roles()->attach(Role::firstOrCreate(['key' => Role::KEY_ADMINISTRATOR], ['name' => Role::ADMINISTRATOR]));
 
         return $user;
     }
@@ -28,7 +28,7 @@ abstract class TestCase extends BaseTestCase
     protected function kassierer(): User
     {
         $user = User::factory()->create();
-        $user->roles()->attach(Role::firstOrCreate(['name' => Role::KASSIERER]));
+        $user->roles()->attach(Role::firstOrCreate(['key' => Role::KEY_KASSIERER], ['name' => Role::KASSIERER]));
 
         return $user;
     }

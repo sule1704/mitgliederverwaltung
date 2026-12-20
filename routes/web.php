@@ -47,6 +47,8 @@ Route::middleware('auth')->group(function () {
     Route::post('warenkorb/checkout', [WarenkorbController::class, 'checkout'])->name('warenkorb.checkout');
 
     Route::middleware('can:administer')->prefix('verwaltung')->name('verwaltung.')->group(function () {
+        Route::post('users/{user}/password', [UserController::class, 'resetPassword'])->name('users.password.reset');
+        Route::post('users/{user}/flag', [UserController::class, 'toggleFlag'])->name('users.flag');
         Route::resource('users', UserController::class)->except('show');
         Route::resource('roles', RoleController::class)->except('show');
         Route::resource('beitragsgruppen', BeitragsgruppeController::class)->except('show')->parameters(['beitragsgruppen' => 'beitragsgruppe']);
