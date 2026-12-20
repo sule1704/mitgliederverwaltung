@@ -57,4 +57,37 @@ class SaalplanDruckTest extends TestCase
             ->assertSee('1A')
             ->assertDontSee('2A');
     }
+
+    public function test_the_default_paper_format_is_a4_portrait(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('prunksitzungen.saalplan', $this->plan()))
+            ->assertOk()
+            ->assertSee('size: A4 portrait', false)
+            ->assertSee('width: 210mm; height: 297mm', false);
+    }
+
+    public function test_a3_portrait_scales_the_sheet(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('prunksitzungen.saalplan', [$this->plan(), 'format' => 'a3']))
+            ->assertOk()
+            ->assertSee('size: A3 portrait', false)
+            ->assertSee('width: 297mm; height: 420mm', false)
+            ->assertSee('Papier DIN A3 hochkant');
+    }
+
+    public function test_an_unknown_paper_format_is_rejected(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('prunksitzungen.saalplan', [$this->plan(), 'format' => 'a5']))
+            ->assertSessionHasErrors('format');
+    }
+
+    public function test_the_dialog_offers_a4_and_a3(): void
+    {
+        $this->plan();
+
+        $this->actingAs(User::factory()->create())->get(route('prunksitzungen.index'))
+            ->assertSee('name="format" value="a4"', false)
+            ->assertSee('name="format" value="a3"', false);
+    }
 }

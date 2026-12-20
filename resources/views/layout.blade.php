@@ -102,6 +102,7 @@
   .dialog{border:0;border-radius:8px;box-shadow:0 8px 32px #0005;padding:1.5rem;width:min(520px,92vw)}
   .dialog::backdrop{background:#0006}
   .dialog h2{margin-top:0}
+  .dialog .auswahlgruppe{margin-top:1rem;font-weight:600;font-size:.9rem}
   .dialog label.auswahl{display:flex;align-items:center;gap:.6rem;margin-top:.75rem;font-size:1rem;cursor:pointer}
   .dialog label.auswahl input{width:auto;margin:0}
   .dialog-aktionen{display:flex;gap:.5rem;margin-top:1.5rem}

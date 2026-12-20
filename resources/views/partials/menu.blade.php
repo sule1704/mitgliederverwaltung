@@ -11,8 +11,7 @@
   <div class="menu" tabindex="0">
     <span>Veranstaltungen</span>
     <div class="drop">
-      <a href="{{ route('prunksitzungen.create') }}">Prunksitzung erzeugen</a>
-      <a href="{{ route('prunksitzungen.index') }}">Prunksitzungen ändern / löschen</a>
+      <a href="{{ route('prunksitzungen.index') }}">Prunksitzungsliste</a>
       <a href="{{ route('bestellungen.index') }}">Bestellungen</a>
     </div>
   </div>

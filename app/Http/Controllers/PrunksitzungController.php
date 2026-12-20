@@ -185,12 +185,18 @@ class PrunksitzungController extends Controller
     }
 
     /**
-     * Druckseite mit dem Saalplan (DIN A4 hochkant), wahlweise mit eingeschalteten Zusatzplätzen (A-Plätzen).
+     * Druckseite mit dem Saalplan (DIN A4 oder A3, jeweils hochkant), wahlweise mit eingeschalteten
+     * Zusatzplätzen (A-Plätzen). A3 hat dasselbe Seitenverhältnis: Das Layout wird in A4-Maßen berechnet
+     * und in der Ansicht mit dem Faktor skaliert.
      */
     public function saalplan(Request $request, Prunksitzung $prunksitzung): View
     {
-        $einstellungen = $request->validate(['a_plaetze' => ['nullable', 'boolean']]);
+        $einstellungen = $request->validate([
+            'a_plaetze' => ['nullable', 'boolean'],
+            'format' => ['nullable', 'in:a4,a3'],
+        ]);
         $mitZusatzplaetzen = (bool) ($einstellungen['a_plaetze'] ?? false);
+        $format = $einstellungen['format'] ?? 'a4';
 
         $sitzplaetze = $prunksitzung->sitzplaetze()->get();
         $saalplan = Saalplan::aufbauen($sitzplaetze, $prunksitzung->saalaufteilung);
@@ -218,6 +224,8 @@ class PrunksitzungController extends Controller
             'saalplan' => $saalplan,
             'blockBreiten' => Saalplan::blockBreiten($saalplan),
             'mitZusatzplaetzen' => $mitZusatzplaetzen,
+            'format' => strtoupper($format),
+            'faktor' => $format === 'a3' ? 420 / 297 : 1.0,
             'zeigeVorne' => $zeigeVorne,
             'zeigeHinten' => $zeigeHinten,
             'sitzHoehe' => $sitzHoehe,

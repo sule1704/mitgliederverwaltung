@@ -35,12 +35,17 @@ class PrunksitzungTest extends TestCase
         $this->get(route('prunksitzungen.create'))->assertRedirect(route('login'));
     }
 
-    public function test_menu_has_both_entries(): void
+    public function test_menu_links_the_session_list_and_the_list_offers_creating(): void
     {
         $this->actingAs(User::factory()->create())
             ->get(route('home'))
+            ->assertSee('Prunksitzungsliste')
+            ->assertSee(route('prunksitzungen.index'), false)
+            ->assertDontSee('Prunksitzung erzeugen')
+            ->assertDontSee('ändern / löschen');
+
+        $this->get(route('prunksitzungen.index'))
             ->assertSee('Prunksitzung erzeugen')
-            ->assertSee('Prunksitzungen ändern / löschen')
             ->assertSee(route('prunksitzungen.create'), false);
     }
 

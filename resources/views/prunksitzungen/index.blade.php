@@ -59,6 +59,10 @@
 <dialog id="saalplanDialog" class="dialog">
   <form method="get" target="_blank" id="saalplanForm">
     <h2 id="saalplanTitel">Saalplan drucken</h2>
+    <div class="auswahlgruppe">Papierformat (Hochformat)</div>
+    <label class="auswahl"><input type="radio" name="format" value="a4" checked> DIN A4</label>
+    <label class="auswahl"><input type="radio" name="format" value="a3"> DIN A3</label>
+    <div class="auswahlgruppe">Zusatzplätze</div>
     <label class="auswahl"><input type="radio" name="a_plaetze" value="0" checked> Ohne A-Plätze</label>
     <label class="auswahl"><input type="radio" name="a_plaetze" value="1"> Mit A-Plätzen (eingeschaltete Zusatzplätze)</label>
     <div class="dialog-aktionen">

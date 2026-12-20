@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saalplan {{ $prunksitzung->name }}</title>
+@php
+  $m = fn (float|int $v): string => round($v * $faktor, 2).'mm';
+  $pt = fn (float|int $v): string => round($v * $faktor, 1).'pt';
+@endphp
 <style>
-  @page { size: A4 portrait; margin: 0; }
+  @page { size: {{ $format }} portrait; margin: 0; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #e5e7eb; color: #111; }
   .werkzeug { background: #fff; padding: 1rem 1.5rem; border-bottom: 1px solid #d1d5db; }
@@ -14,23 +18,24 @@
   .werkzeug .primaer { background: #1f2937; color: #fff; border-color: #1f2937; }
   .hinweis { font-size: .85rem; color: #4b5563; margin: .25rem 0 .75rem; }
 
-  .blatt { width: 210mm; height: 297mm; margin: 1rem auto; background: #fff; box-shadow: 0 2px 8px #0003; overflow: hidden; padding: 5mm 5mm; }
-  .titel { border: .5mm solid #111; border-right-width: .15mm; text-align: center; font-size: 14pt; font-weight: bold; padding: 2.5mm 1mm; }
-  .buehne { border: .5mm double #111; outline: .3mm solid #111; outline-offset: .6mm; text-align: center; font-size: 13pt; font-weight: bold; padding: 1.2mm; margin: 3mm 0 5mm; }
-  .saal { display: flex; flex-direction: column; gap: 7mm; align-items: flex-start; }
-  .reihe { display: flex; gap: {{ $blockAbstand }}mm; }
-  .block { display: flex; gap: {{ $tischAbstand }}mm; align-items: flex-start; }
-  .tisch-leer { width: {{ $tischBreite }}mm; flex: none; }
-  .tisch { position: relative; width: {{ $tischBreite }}mm; flex: none; display: grid; grid-template-columns: 1fr 26% 1fr; font-size: {{ round($sitzHoehe * 2.83 * 0.7, 1) }}pt; }
-  .tisch > div { height: {{ $sitzHoehe }}mm; display: flex; align-items: center; justify-content: center; line-height: 1; }
-  .tisch .links { grid-column: 1; border-bottom: .15mm solid #111; border-right: .35mm solid #111; }
-  .tisch .rechts { grid-column: 3; border-bottom: .15mm solid #111; border-left: .35mm solid #111; }
+  .blatt { width: {{ $format === 'A3' ? 297 : 210 }}mm; height: {{ $format === 'A3' ? 420 : 297 }}mm; margin: 1rem auto; background: #fff; box-shadow: 0 2px 8px #0003; overflow: hidden; padding: {{ $m(5) }}; display: flex; flex-direction: column; }
+  .titel { border: {{ $m(.5) }} solid #111; border-right-width: {{ $m(.15) }}; text-align: center; font-size: {{ $pt(14) }}; font-weight: bold; padding: {{ $m(2.5) }} {{ $m(1) }}; }
+  .buehne { border: {{ $m(.5) }} double #111; outline: {{ $m(.3) }} solid #111; outline-offset: {{ $m(.6) }}; text-align: center; font-size: {{ $pt(13) }}; font-weight: bold; padding: {{ $m(1.2) }}; margin: {{ $m(3) }} 0 {{ $m(5) }}; }
+  /* Die Tischreihen verteilen sich über die Seite: erste oben, letzte am unteren Rand, mittlere dazwischen. */
+  .saal { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: {{ $m(7) }}; align-items: flex-start; }
+  .reihe { display: flex; gap: {{ $m($blockAbstand) }}; }
+  .block { display: flex; gap: {{ $m($tischAbstand) }}; align-items: flex-start; }
+  .tisch-leer { width: {{ $m($tischBreite) }}; flex: none; }
+  .tisch { position: relative; width: {{ $m($tischBreite) }}; flex: none; display: grid; grid-template-columns: 1fr 26% 1fr; font-size: {{ $pt($sitzHoehe * 2.83 * 0.7) }}; }
+  .tisch > div { height: {{ $m($sitzHoehe) }}; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .tisch .links { grid-column: 1; border-bottom: {{ $m(.15) }} solid #111; border-right: {{ $m(.35) }} solid #111; }
+  .tisch .rechts { grid-column: 3; border-bottom: {{ $m(.15) }} solid #111; border-left: {{ $m(.35) }} solid #111; }
   .tisch .letzte { border-bottom: 0; }
-  .tisch > .rahmen { height: auto; grid-column: 1 / -1; border: .35mm solid #111; pointer-events: none; }
-  .tisch > .zusatz { background: #ff0; border: .15mm solid #111; }
+  .tisch > .rahmen { height: auto; grid-column: 1 / -1; border: {{ $m(.35) }} solid #111; pointer-events: none; }
+  .tisch > .zusatz { background: #ff0; border: {{ $m(.15) }} solid #111; }
   .tisch > .zusatz.links { grid-column: 1; }
   .tisch > .zusatz.rechts { grid-column: 3; }
-  .tisch > .name { height: auto; grid-column: 2; font-weight: bold; color: #f00; font-size: {{ round(min($tischBreite * 0.42, 13), 1) }}pt; }
+  .tisch > .name { height: auto; grid-column: 2; font-weight: bold; color: #f00; font-size: {{ $pt(min($tischBreite * 0.42, 13)) }}; }
   .tisch .name span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
 
   @media print {
@@ -43,7 +48,7 @@
 <body>
 <div class="werkzeug">
   <h1>Saalplan: {{ $prunksitzung->name }}</h1>
-  <div class="hinweis">{{ $mitZusatzplaetzen ? 'Mit' : 'Ohne' }} A-Plätze. Beim Drucken: Papier DIN A4 hochkant, Skalierung 100 % („Tatsächliche Größe“), keine Kopf- und Fußzeilen, keine Ränder.</div>
+  <div class="hinweis">{{ $mitZusatzplaetzen ? 'Mit' : 'Ohne' }} A-Plätze. Beim Drucken: Papier DIN {{ $format }} hochkant, Skalierung 100 % („Tatsächliche Größe“), keine Kopf- und Fußzeilen, keine Ränder.</div>
   <button type="button" class="primaer" onclick="window.print()">Drucken</button>
   <a class="knopf" href="{{ route('prunksitzungen.index') }}">Zurück zur Liste</a>
 </div>
@@ -67,7 +72,7 @@
                 $hinten = $start + $zeilen;
                 $aktiv = fn ($sitz) => $zeigeVorne || $zeigeHinten ? ($sitz && ! $sitz->istAus() ? $sitz->bezeichnung() : '') : '';
               @endphp
-              <div class="tisch" style="grid-template-rows: repeat({{ (int) $zeigeVorne + $zeilen + (int) $zeigeHinten }}, {{ $sitzHoehe }}mm)">
+              <div class="tisch" style="grid-template-rows: repeat({{ (int) $zeigeVorne + $zeilen + (int) $zeigeHinten }}, {{ $m($sitzHoehe) }})">
                 <div class="rahmen" style="grid-row: {{ $start }} / {{ $hinten }}"></div>
                 @foreach (['links', 'rechts'] as $seite)
                   @if ($aktiv($tisch[$seite.'_vorne']) !== '')
